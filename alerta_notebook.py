@@ -1227,6 +1227,31 @@ class Painel:
                         side="left", expand=True, fill="x", padx=4)
         except Exception as e:
             log("erro botoes: %r" % (e,))
+        if titulo == "RESPONDER NO GRUPO" and msg is not None:      # lugar pra escrever a resposta do seu jeito
+            tk.Label(dentro, text="Ou escreva a sua resposta:", bg="white", fg="#555", font=("Arial", 11),
+                     anchor="w").pack(fill="x", padx=12, pady=(6, 0))
+            caixa_ = tk.Entry(dentro, font=("Arial", 13), relief="solid", bd=1)
+            caixa_.pack(fill="x", padx=12, pady=(2, 4), ipady=4)
+
+            def mandar_minha():
+                txt_ = caixa_.get().strip()
+                if not txt_:
+                    return
+                try:
+                    if loop_tg[0] is None or cliente is None:
+                        return
+                    asyncio.run_coroutine_threadsafe(
+                        cliente.send_message(msg.chat_id, txt_, reply_to=msg.id), loop_tg[0])
+                    log("resposta escrita no cartao do grupo")
+                except Exception as e_:
+                    log("erro resposta escrita: %r" % (e_,))
+                    return
+                t.destroy()
+            tk.Button(dentro, text="ENVIAR MINHA RESPOSTA", font=("Arial", 12, "bold"), bg="#2e7d32", fg="white",
+                      activebackground="#2e7d32", activeforeground="white", relief="flat", pady=5,
+                      command=mandar_minha).pack(fill="x", padx=12, pady=(0, 4))
+            caixa_.bind("<Return>", lambda e_: mandar_minha())
+            t.after(300, caixa_.focus_force)
         tk.Button(dentro, text="FECHAR (so olhei)", font=("Arial", 10), bg="#eeeeee", relief="flat", pady=2,
                   command=t.destroy).pack(pady=(3, 6))
         self.posicionar(t, desloc, largura=450)
