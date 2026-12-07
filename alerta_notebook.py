@@ -611,6 +611,44 @@ def enviar_bot_resumo(txt):
     threading.Thread(target=_envia, daemon=True).start()
 
 
+ARQ_TURNO = os.path.join(PASTA, "turno_aberto%s.json" % SUF)
+
+
+def aviso_ligou(nome):
+    """Avisa a Ana (bot privado) que alguem ligou o Alerta. Guarda o turno aberto pra saber se ele fechou sem desligar."""
+    try:
+        with open(ARQ_TURNO, "w", encoding="utf-8") as f:
+            json.dump({"nome": nome, "ini": time.time()}, f)
+    except Exception:
+        pass
+    enviar_bot_resumo("\U0001F7E2 %s ligou o Alerta (%s) as %s" % (nome or "?", CONTA, time.strftime("%H:%M")))
+
+
+def aviso_desligou(nome, ini):
+    """Avisa a Ana que o turno foi encerrado de forma normal (botao DESLIGAR), com o tempo que ficou ligado."""
+    try:
+        os.remove(ARQ_TURNO)
+    except Exception:
+        pass
+    seg = max(0, int(time.time() - ini))
+    enviar_bot_resumo("\U0001F534 %s desligou o Alerta (%s) as %s. Ficou ligado %dh%02dmin"
+                      % (nome or "?", CONTA, time.strftime("%H:%M"), seg // 3600, (seg % 3600) // 60))
+
+
+def aviso_turno_anterior():
+    """Ao abrir: se o turno anterior ficou aberto (fechou sem DESLIGAR, caiu ou o notebook desligou), avisa a Ana."""
+    try:
+        with open(ARQ_TURNO, encoding="utf-8") as f:
+            d = json.load(f)
+        os.remove(ARQ_TURNO)
+        ini = datetime.fromtimestamp(d.get("ini", time.time()))
+        enviar_bot_resumo("\u26A0\uFE0F O Alerta de %s (%s), ligado as %s, NAO foi desligado direito "
+                          "(fechou, caiu ou o notebook desligou). Abriu de novo as %s"
+                          % (d.get("nome") or "?", CONTA, ini.strftime("%d/%m %H:%M"), time.strftime("%H:%M")))
+    except Exception:
+        pass
+
+
 nao_conta_demora = set()      # chats de PV que nao contam como cliente esperando (as meninas)
 
 
@@ -930,6 +968,7 @@ class Painel:
         cfg["quem_ultimo"] = nome
         salvar()
         ev_log("turno@%s" % re.sub(r"\s+", "_", nome))
+        aviso_ligou(nome)
         try:
             self.cab.config(text="%s - %s" % (CONTA.upper(), nome.upper()))
         except Exception:
@@ -1664,6 +1703,7 @@ class Painel:
             self.root.after(300, self.perguntar_quem)   # e pergunta de novo quem esta trabalhando
         if chave == "ligado" and not cfg[chave]:
             terminar_pausa()
+            aviso_desligou(quem[0], turno_ini[0])
             self.resumo_do_dia()
             pendentes.clear()
             lidos.clear()
@@ -1855,5 +1895,6 @@ class Painel:
 
 
 if __name__ == "__main__":
+    aviso_turno_anterior()
     threading.Thread(target=thread_telegram, daemon=True).start()
     Painel().root.mainloop()
