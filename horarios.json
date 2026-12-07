@@ -1,0 +1,7 @@
+{
+  "avisar_apos_min": 15,
+  "janela_min": 120,
+  "turnos": [
+    {"quem": "Turno da manha", "inicio": "07:00", "computador": "ajudante"}
+  ]
+}
