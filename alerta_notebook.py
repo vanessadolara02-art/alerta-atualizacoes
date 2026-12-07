@@ -912,8 +912,12 @@ class Painel:
             log("erro ao zerar: %s" % e)
 
     def sair(self):
-        log("painel fechado, alerta desligado")
-        os._exit(0)
+        """O X NAO desliga mais o Alerta: so minimiza (evita desligar sem querer). Pra desligar de verdade, desligar o notebook."""
+        log("X apertado: janela minimizada, alerta continua ligado")
+        try:
+            self.root.iconify()
+        except Exception as e:
+            log("erro ao minimizar: %s" % e)
 
     def _registrar_nome(self, nome):
         """Guarda quem esta trabalhando (resumo + diario) e mostra 'Boas vendas!' por 2 segundos."""
