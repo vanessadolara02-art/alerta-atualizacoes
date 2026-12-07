@@ -1,10 +1,10 @@
 # Atualiza o Alerta sozinho: confere no GitHub se tem versao nova e baixa. Roda antes de abrir os alertas.
 # Nao mexe em configuracoes, sessoes, sons nem contadores: so nos programas.
-import os, sys, time, shutil, py_compile, urllib.request
+import os, sys, time, shutil, py_compile, json, urllib.request
 
 PASTA = os.path.dirname(os.path.abspath(__file__))
 BASE = os.environ.get("ALERTA_BASE", "https://raw.githubusercontent.com/vanessadolara02-art/alerta-atualizacoes/main/")
-ARQS = ["alerta_notebook.py", "relatorio.py"]
+ARQS = ["alerta_notebook.py", "relatorio.py", "vigia.py", "horarios.json"]
 VERSAO_LOCAL = os.path.join(PASTA, "versao_instalada.txt")
 
 
@@ -31,12 +31,15 @@ def main():
     try:
         for n in ARQS:
             dados = baixar(n)
-            if len(dados) < 2000:
+            if len(dados) < (20 if n.endswith(".json") else 2000):
                 raise ValueError("arquivo %s veio vazio" % n)
             destino = os.path.join(tmp, n)
             with open(destino, "wb") as f:
                 f.write(dados)
-            py_compile.compile(destino, doraise=True)       # so troca se o programa novo estiver inteiro
+            if n.endswith(".py"):
+                py_compile.compile(destino, doraise=True)   # so troca se o programa novo estiver inteiro
+            else:
+                json.loads(dados.decode("utf-8"))            # horarios.json tem que ser um JSON valido
         os.makedirs(os.path.join(PASTA, "velhos"), exist_ok=True)
         for n in ARQS:
             atualf = os.path.join(PASTA, n)
