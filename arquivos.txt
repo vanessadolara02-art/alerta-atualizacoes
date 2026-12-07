@@ -1,0 +1,7 @@
+# Lista de arquivos que o Alerta baixa sozinho. Uma linha por arquivo.
+# Sons: sons/nome.wav
+alerta_notebook.py
+relatorio.py
+vigia.py
+horarios.json
+atualizar.py
