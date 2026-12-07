@@ -822,6 +822,39 @@ async def mandar_oi(espera=0.0):
     log("Oi nos grupos pedido ao robo (%s)." % bot)
 
 
+_trava = []
+
+
+def so_uma_vez():
+    """Impede abrir o mesmo Alerta duas vezes (ex.: abriu com o Windows e a pessoa clicou no atalho de novo)."""
+    import socket
+    porta = 47810 + (0 if _k == "aninha" else 1)
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        s.bind(("127.0.0.1", porta))
+    except OSError:
+        print("\nO Alerta de %s JA ESTA ABERTO neste computador (veja na barra do Windows). Nao precisa abrir de novo." % CONTA)
+        time.sleep(6)
+        os._exit(0)
+    _trava.append(s)
+
+
+def ligar_robo(tentativas=6):
+    """Liga o robo dos grupos sozinho quando o turno comeca: ninguem precisa lembrar de mandar /ligar. Tenta de novo se o Telegram ainda nao conectou."""
+    try:
+        if loop_tg[0] is not None and cliente is not None:
+            bot = cfg.get("bot_grupos", "dini_grupos_bot")
+            asyncio.run_coroutine_threadsafe(cliente.send_message(bot, "/ligar"), loop_tg[0])
+            log("Robo dos grupos: /ligar enviado sozinho (inicio do turno)")
+            return
+    except Exception as e:
+        log("erro ao ligar o robo: %s" % e)
+    if tentativas > 0:
+        t = threading.Timer(10, ligar_robo, args=(tentativas - 1,))
+        t.daemon = True
+        t.start()
+
+
 async def principal(loop):
     global cliente
     loop_tg[0] = loop
@@ -969,6 +1002,7 @@ class Painel:
         salvar()
         ev_log("turno@%s" % re.sub(r"\s+", "_", nome))
         aviso_ligou(nome)
+        ligar_robo()
         try:
             self.cab.config(text="%s - %s" % (CONTA.upper(), nome.upper()))
         except Exception:
@@ -1895,6 +1929,7 @@ class Painel:
 
 
 if __name__ == "__main__":
+    so_uma_vez()
     aviso_turno_anterior()
     threading.Thread(target=thread_telegram, daemon=True).start()
     Painel().root.mainloop()
