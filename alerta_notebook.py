@@ -841,6 +841,8 @@ def so_uma_vez():
 
 def ligar_robo(tentativas=6):
     """Liga o robo dos grupos sozinho quando o turno comeca: ninguem precisa lembrar de mandar /ligar. Tenta de novo se o Telegram ainda nao conectou."""
+    if _k not in ("aninha", "vanessinha") and not cfg.get("bot_grupos"):
+        return      # conta de amiga: o robo dos grupos e so das donas
     try:
         if loop_tg[0] is not None and cliente is not None:
             bot = cfg.get("bot_grupos", "dini_grupos_bot")
