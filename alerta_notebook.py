@@ -828,7 +828,7 @@ _trava = []
 def so_uma_vez():
     """Impede abrir o mesmo Alerta duas vezes (ex.: abriu com o Windows e a pessoa clicou no atalho de novo)."""
     import socket
-    porta = 47810 + (0 if _k == "aninha" else 1)
+    porta = 47810 + {"aninha": 0, "vanessinha": 1}.get(_k, 2 + sum(map(ord, _k)) % 40)   # cada conta tem a sua porta
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         s.bind(("127.0.0.1", porta))
