@@ -592,10 +592,35 @@ async def transcrever_audio(msg):
         return ""
 
 
+def anotar_registro(tipo, detalhe=""):
+    """Manda uma linha curta (ligou / desligou / clicou no bot) pro caderninho central da Ana. Falha em silencio.
+    Le registro.json desta pasta (url + chave). Nao manda tela, conversa nem texto digitado."""
+    def _envia():
+        try:
+            import urllib.request
+            with open(os.path.join(PASTA, "registro.json"), encoding="utf-8") as f:
+                c = json.load(f)
+            try:
+                quem = open(os.path.join(PASTA, "computador.txt"), encoding="utf-8").read().strip()
+            except Exception:
+                quem = "?"
+            corpo = json.dumps({"quem": quem, "conta": CONTA, "tipo": tipo, "detalhe": str(detalhe)[:200]}).encode("utf-8")
+            req = urllib.request.Request(c["url"].rstrip("/") + "/anotar", data=corpo, method="POST",
+                                         headers={"X-Chave-Escrita": c["chave"], "Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=10).read()
+        except Exception:
+            pass
+    try:
+        threading.Thread(target=_envia, daemon=True).start()
+    except Exception:
+        pass
+
+
 def enviar_bot_resumo(txt):
     """NAO manda mais nada pro Telegram (a Ana pergunta quando quiser). So anota ligou/desligou em atividade.log desta pasta."""
     try:
         if txt[:1] in ("\U0001F7E2", "\U0001F534", "\u26A0"):
+            anotar_registro({"\U0001F7E2": "ligou", "\U0001F534": "desligou"}.get(txt[:1], "turno_aberto"), txt.replace("\n", " ")[:160])
             with open(os.path.join(PASTA, "atividade.log"), "a", encoding="utf-8") as f:
                 f.write("%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), txt.replace("\n", " ")))
     except Exception:
@@ -1213,6 +1238,7 @@ class Painel:
 
     def clicar_botao(self, msg, trecho, fecha=None):
         """Aperta, pelo Alerta, um botao da mensagem do robo (o mesmo que tocar la no Telegram)."""
+        anotar_registro("bot_clique", trecho)
         try:
             if loop_tg[0] is None or msg is None:
                 return
