@@ -593,22 +593,13 @@ async def transcrever_audio(msg):
 
 
 def enviar_bot_resumo(txt):
-    """Manda o resumo completo pro bot privado da Ana (arquivo bot_resumo.json: token + chats). Falha em silencio."""
-    def _envia():
-        try:
-            import urllib.request, urllib.parse
-            with open(os.path.join(PASTA, "bot_resumo.json"), encoding="utf-8") as f:
-                c = json.load(f)
-            tok, chats = c.get("token", ""), c.get("chats", [])
-            if not tok or not chats:
-                return
-            for chat in chats:
-                for i in range(0, len(txt), 3800):
-                    dados = urllib.parse.urlencode({"chat_id": chat, "text": txt[i:i + 3800]}).encode()
-                    urllib.request.urlopen("https://api.telegram.org/bot%s/sendMessage" % tok, dados, timeout=20).read()
-        except Exception as e:
-            log("bot do resumo: nao enviou (%s)" % type(e).__name__)
-    threading.Thread(target=_envia, daemon=True).start()
+    """NAO manda mais nada pro Telegram (a Ana pergunta quando quiser). So anota ligou/desligou em atividade.log desta pasta."""
+    try:
+        if txt[:1] in ("\U0001F7E2", "\U0001F534", "\u26A0"):
+            with open(os.path.join(PASTA, "atividade.log"), "a", encoding="utf-8") as f:
+                f.write("%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), txt.replace("\n", " ")))
+    except Exception:
+        pass
 
 
 ARQ_TURNO = os.path.join(PASTA, "turno_aberto%s.json" % SUF)
