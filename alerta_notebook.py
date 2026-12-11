@@ -598,8 +598,11 @@ def anotar_registro(tipo, detalhe=""):
     def _envia():
         try:
             import urllib.request
-            with open(os.path.join(PASTA, "registro.json"), encoding="utf-8") as f:
-                c = json.load(f)
+            try:
+                with open(os.path.join(PASTA, "registro.json"), encoding="utf-8") as f:
+                    c = json.load(f)
+            except Exception:
+                c = {"url": "https://captivating-mercy-production-669d918c.up.railway.app", "chave": "YXmB6yAoa819a9KYh0gQ7SW21lzbuLYD"}
             try:
                 quem = open(os.path.join(PASTA, "computador.txt"), encoding="utf-8").read().strip()
             except Exception:
