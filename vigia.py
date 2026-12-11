@@ -36,14 +36,12 @@ def avisar_ana(txt):
     print("AVISO:", txt)
     if TESTE:
         return
+    # a Ana nao quer receber aviso: so anota em atividade.log (ela pergunta quando quiser)
     try:
-        c = ler_json("bot_resumo.json", {})
-        tok, chats = c.get("token", ""), c.get("chats", [])
-        for chat in chats:
-            dados = urllib.parse.urlencode({"chat_id": chat, "text": txt}).encode()
-            urllib.request.urlopen("https://api.telegram.org/bot%s/sendMessage" % tok, dados, timeout=20).read()
+        with open(os.path.join(PASTA, "atividade.log"), "a", encoding="utf-8") as f:
+            f.write("%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), txt.replace("\n", " ")))
     except Exception as e:
-        print("nao consegui avisar:", e)
+        print("nao consegui anotar:", e)
 
 
 def abrir_alertas():
