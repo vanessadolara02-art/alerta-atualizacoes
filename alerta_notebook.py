@@ -911,6 +911,9 @@ class Painel:
         self.root = tk.Tk()
         r = self.root
         r.title("Alerta - %s" % CONTA)
+        cfg["modo_minimizado"] = False        # nao minimiza sozinha: quem quiser minimiza na mao
+        cfg["avisar_pv"] = True               # abre sempre avisando PV e grupos (ninguem fica sem aviso sem querer)
+        cfg["avisar_grupos"] = True
         self.sw, self.sh = r.winfo_screenwidth(), r.winfo_screenheight()
         self.larg = 280
         r.attributes("-topmost", True)
@@ -930,8 +933,6 @@ class Painel:
         self.contador = tk.Label(r, text="", font=("Arial", 12, "bold"), fg="#444", pady=2)
         self.contador.pack(fill="x")
         self.l_demora = tk.Label(r, text="")            # nao aparece na tela: so entra no resumo do fim do dia
-        tk.Button(r, text="ZERAR CONTADORES", font=("Arial", 8, "bold"), bg="#eeeeee", relief="groove",
-                  command=self.zerar_ui).pack(pady=(2, 4))
         self.status = tk.Label(r, text="", font=("Arial", 8), fg="#777")
 
         linha = tk.Frame(r)
@@ -944,8 +945,17 @@ class Painel:
 
         self.b_pausa = tk.Button(r, text="PAUSAR (preciso sair)", font=("Arial", 10, "bold"), bg="#fbc02d", fg="#222",
                                  command=self.pausa_clique)
-        self.b_pausa.pack(fill="x", padx=8, pady=(2, 2))
         self.l_pausa = tk.Label(r, text="", font=("Arial", 9, "bold"), fg="#8d6e00")
+
+        lin2 = tk.Frame(r)
+        lin2.pack(fill="x", padx=8, pady=(2, 2))
+        self.b_pv = tk.Button(lin2, font=("Arial", 9, "bold"), fg="white", command=lambda: self.alternar("avisar_pv"))
+        self.b_pv.pack(side="left", expand=True, fill="x", padx=(0, 2))
+        self.b_gr = tk.Button(lin2, font=("Arial", 9, "bold"), fg="white", command=lambda: self.alternar("avisar_grupos"))
+        self.b_gr.pack(side="left", expand=True, fill="x", padx=(2, 0))
+        tk.Label(r, text="Esperando resposta:", anchor="w", font=("Arial", 8, "bold")).pack(fill="x", padx=8)
+        self.f_rec = tk.Frame(r)
+        self.f_rec.pack(fill="x", padx=8)
 
         self.b_mais = tk.Button(r, text="mais  v", font=("Arial", 8), relief="flat", pady=0,
                                 command=self.alternar_mais)
@@ -954,18 +964,11 @@ class Painel:
         self.mais_vis = False
         m = self.f_mais
 
-        lin2 = tk.Frame(m)
-        lin2.pack(fill="x", padx=8)
-        self.b_pv = tk.Button(lin2, font=("Arial", 9, "bold"), fg="white", command=lambda: self.alternar("avisar_pv"))
-        self.b_pv.pack(side="left", expand=True, fill="x", padx=(0, 2))
-        self.b_gr = tk.Button(lin2, font=("Arial", 9, "bold"), fg="white", command=lambda: self.alternar("avisar_grupos"))
-        self.b_gr.pack(side="left", expand=True, fill="x", padx=(2, 0))
         self.b_mudo = tk.Button(m, font=("Arial", 9, "bold"), fg="white", command=lambda: self.alternar("mudo"))
         self.b_mudo.pack(fill="x", padx=8, pady=2)
         tk.Button(m, text="RECOMENDAÇÕES DO DIA", font=("Arial", 9, "bold"), bg="#e3f2fd",
                   command=self.recomendacoes).pack(fill="x", padx=8, pady=2)
         self.b_min = tk.Button(m, font=("Arial", 9, "bold"), fg="white", command=lambda: self.alternar_min())
-        self.b_min.pack(fill="x", padx=8, pady=2)
         self.b_som = tk.Button(m, font=("Arial", 9, "bold"), fg="white", command=lambda: self.alternar("som_suave"))
         self.b_som.pack(fill="x", padx=8, pady=2)
         self.b_post = tk.Button(m, font=("Arial", 9, "bold"), fg="white", command=self.alternar_post)
@@ -976,9 +979,6 @@ class Painel:
         self.l_parada = tk.Label(m, text="", anchor="w", font=("Arial", 9, "bold"), fg="#555")
         if cfg.get("mostrar_parado", _k in ("aninha", "vanessinha")):      # so as donas veem; as outras contas ficam sem
             self.l_parada.pack(fill="x", padx=8, pady=(0, 2))
-        tk.Label(m, text="Esperando resposta:", anchor="w", font=("Arial", 8, "bold")).pack(fill="x", padx=8)
-        self.f_rec = tk.Frame(m)
-        self.f_rec.pack(fill="x", padx=8)
         tk.Label(m, text="Ignorados (VOLTAR = avisar de novo):", anchor="w",
                  font=("Arial", 8, "bold")).pack(fill="x", padx=8, pady=(4, 0))
         self.f_ign = tk.Frame(m)
@@ -1101,7 +1101,6 @@ class Painel:
                 ("#2e7d32", "5  GRUPOS", "Responder os avisos e puxar assunto. Ninguém chamou?\nÉ hora de criar oportunidade: poste, puxe assunto e mande seu \"on\".\nCansou da voz? Pode SILENCIAR (botão em \"mais\"), mas NUNCA desligue durante o trabalho."),
                 ("#3949ab", "6  AVISOS DOS GRUPOS", "Quando um grupo precisar de você, o Alerta toca e mostra um cartão.\nResponda pelos botões do cartão. Se não der naquele momento,\ntoque em Pular: cada grupo é uma chance nova de venda."),
                 ("#c62828", "7  CLIENTE QUE\n    CHAMA DE NOVO", "Se o mesmo cliente chamar mais de uma vez sem resposta, o Alerta pergunta\nse você quer continuar sendo avisada. Se estiver ocupada com ele em outro lugar,\ntoque em NÃO AVISAR MAIS ESSE CLIENTE. Fica a seu critério, só lembre\nde voltar nele depois: cliente que chama duas vezes está querendo comprar."),
-                ("#f9a825", "8  PAUSAR", "Precisou sair? Clique em PAUSAR e escreva o motivo.\nQuando voltar, clique em VOLTEI.\nIsso mantém o nosso tempo organizado."),
                 ("#00838f", "9  CONTADORES", "Interação nos grupos = quantas vezes você respondeu.\nDisponível = quantos \"on\" você mandou."),
                 ("#ad1457", "10  ENCERRAMENTO", "Terminou? Clique em DESLIGAR.\nVai aparecer o resumo do seu dia: LEIA com calma.\nPor fim, clique em ZERAR CONTADORES E ENCERRAR."),
             ]
@@ -1169,7 +1168,6 @@ class Painel:
             regras = [
                 ("#1565c0", "Ele te guia: é só seguir os avisos. Cada vez que ele PISCAR ou FALAR, tem serviço pra você."),
                 ("#c62828", "Não feche no X (nem a janela preta): só MINIMIZE. Cansou da voz? Silencie, mas deixe ligado."),
-                ("#f9a825", "Saiu ou tem outro compromisso? Clique em PAUSAR. Ao voltar, clique em VOLTEI."),
                 ("#ad1457", "Finalizou o dia? Clique em DESLIGAR: aparece o resumo do seu dia. Leia com atenção e zere na sequência."),
             ]
             for c_r, txt_r in regras:
